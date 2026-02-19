@@ -1,6 +1,6 @@
 {
     "name": "create-lumina-app",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "description": "A CLI to scaffold a production-ready Next.js app with Shadcn, Zustand, Query, and Auth",
     "main": "dist/index.js",
     "bin": {
@@ -10,7 +10,9 @@
         "build": "tsc",
         "dev": "ts-node src/index.ts",
         "test": "echo \"Error: no test specified\" && exit 1",
-        "release": "npm version patch && git push --follow-tags",
+        "release": "node scripts/release.js",
+        "release:minor": "node scripts/release.js minor",
+        "release:major": "node scripts/release.js major",
         "prepublishOnly": "npm run build"
     },
     "files": [
@@ -28,17 +30,17 @@
     "author": "",
     "license": "MIT",
     "dependencies": {
-        "chalk": "^4.1.2",
+        "@clack/prompts": "^1.0.1",
         "commander": "^11.1.0",
         "execa": "^5.1.1",
         "fs-extra": "^11.2.0",
-        "ora": "^5.4.1",
-        "prompts": "^2.4.2"
+        "gradient-string": "^3.0.0",
+        "picocolors": "^1.1.1"
     },
     "devDependencies": {
         "@types/fs-extra": "^11.0.4",
+        "@types/gradient-string": "^1.1.6",
         "@types/node": "^20.10.0",
-        "@types/prompts": "^2.4.9",
         "ts-node": "^10.9.1",
         "typescript": "^5.3.2"
     }

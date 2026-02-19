@@ -1,7 +1,7 @@
 import { Command } from 'commander';
-import prompts from 'prompts';
-import chalk from 'chalk';
-import ora from 'ora';
+import * as p from '@clack/prompts';
+import pc from 'picocolors';
+import gradient from 'gradient-string';
 import fs from 'fs-extra';
 import path from 'path';
 import execa from 'execa';
@@ -12,68 +12,124 @@ import {
     zustandStore,
     queryProvider,
     authConfig,
+    authRouteHandler,
+    middlewareTs,
+    envLocal,
     layoutTsx,
-    pageTsx
+    pageTsx,
+    tailwindConfig,
+    postcssConfig,
+    nextConfigBase,
+    nextConfigPwa,
+    manifestJson,
+    readmeTemplate,
 } from './templates';
+
+// Read version from package.json dynamically
+const cliPkg = require('../package.json');
+
+const LUMINA_GRADIENT = gradient(['#3b82f6', '#8b5cf6', '#d946ef']);
 
 const program = new Command();
 
 program
     .name('create-lumina-app')
-    .description('A CLI to scaffold a production-ready Next.js app with Shadcn, Zustand, Query, and Auth')
-    .version('0.0.1')
+    .description('Scaffold a production-ready Next.js app with Shadcn, Zustand, Query, and Auth')
+    .version(cliPkg.version)
     .argument('[project-directory]', 'Directory to create the application in')
     .option('--pwa', 'Include PWA support')
     .action(async (projectDirectory, options) => {
+        // ─── Banner ───────────────────────────────────────
+        console.clear();
+        console.log('');
+        console.log(LUMINA_GRADIENT(`
+  ██╗     ██╗   ██╗███╗   ███╗██╗███╗   ██╗ █████╗ 
+  ██║     ██║   ██║████╗ ████║██║████╗  ██║██╔══██╗
+  ██║     ██║   ██║██╔████╔██║██║██╔██╗ ██║███████║
+  ██║     ██║   ██║██║╚██╔╝██║██║██║╚██╗██║██╔══██║
+  ███████╗╚██████╔╝██║ ╚═╝ ██║██║██║ ╚████║██║  ██║
+  ╚══════╝ ╚═════╝ ╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚═╝  ╚═╝
+        `));
+        console.log(`  ${pc.dim(`v${cliPkg.version}`)}  ${pc.dim('—')}  ${pc.dim('Next.js • Shadcn • Zustand • Query • Auth.js')}\n`);
+
+        p.intro(pc.bgCyan(pc.black(' create-lumina-app ')));
+
+        // ─── Prompts ──────────────────────────────────────
         let targetDir = projectDirectory;
 
-        if (!targetDir) {
-            const response = await prompts({
-                type: 'text',
-                name: 'projectName',
-                message: 'What is the name of your project?',
-                initial: 'my-lumina-app',
-            });
-            targetDir = response.projectName;
-        }
+        const answers = await p.group(
+            {
+                projectName: () => {
+                    if (targetDir) return Promise.resolve(targetDir);
+                    return p.text({
+                        message: 'What is your project name?',
+                        placeholder: 'my-lumina-app',
+                        defaultValue: 'my-lumina-app',
+                        validate: (value) => {
+                            if (!value) return 'Project name is required';
+                            if (/[^a-zA-Z0-9-_.]/.test(value)) return 'Invalid characters in project name';
+                        },
+                    });
+                },
+                pwa: () => {
+                    if (options.pwa !== undefined) return Promise.resolve(options.pwa);
+                    return p.confirm({
+                        message: 'Include PWA support?',
+                        initialValue: false,
+                    });
+                },
+                features: () =>
+                    p.multiselect({
+                        message: 'Which extras would you like?',
+                        options: [
+                            { value: 'authPages', label: 'Example auth pages', hint: 'login & register pages' },
+                            { value: 'darkMode', label: 'Dark mode toggle', hint: 'theme switch component' },
+                            { value: 'apiExample', label: 'API route example', hint: 'sample API endpoint' },
+                        ],
+                        required: false,
+                    }),
+            },
+            {
+                onCancel: () => {
+                    p.cancel('Operation cancelled.');
+                    process.exit(0);
+                },
+            }
+        );
 
-        if (!targetDir) {
-            console.log(chalk.red('Project name is required!'));
-            process.exit(1);
-        }
-
+        targetDir = answers.projectName as string;
+        const pwa = answers.pwa as boolean;
+        const features = answers.features as string[];
         const projectPath = path.resolve(process.cwd(), targetDir);
 
+        // ─── Validation ───────────────────────────────────
         if (fs.existsSync(projectPath)) {
-            console.log(chalk.red(`Directory ${targetDir} already exists!`));
+            p.cancel(`Directory ${pc.bold(targetDir)} already exists!`);
             process.exit(1);
         }
 
-        let pwa = options.pwa;
+        p.log.info(`Creating ${pc.cyan(pc.bold(targetDir))} in ${pc.dim(projectPath)}`);
 
-        if (pwa === undefined) {
-            const response = await prompts({
-                type: 'confirm',
-                name: 'pwa',
-                message: 'Do you want to include PWA support?',
-                initial: false,
-            });
-            pwa = response.pwa;
-        }
-
-        console.log(chalk.blue(`\nCreating a new Lumina app in ${chalk.bold(projectPath)}...\n`));
-
-        await install(projectPath, targetDir, pwa);
+        // ─── Install ──────────────────────────────────────
+        await install(projectPath, targetDir, pwa, features);
     });
 
-async function install(projectPath: string, projectName: string, pwa: boolean) {
-    const spinner = ora('Setting up your project...').start();
-
+// ──────────────────────────────────────────────────────────
+// Installation Logic
+// ──────────────────────────────────────────────────────────
+async function install(
+    projectPath: string,
+    projectName: string,
+    pwa: boolean,
+    features: string[]
+) {
     try {
-        // 1. Create Next.js app
-        spinner.text = 'Bootstrapping Next.js app...';
+        // 1. Bootstrap Next.js
+        const s1 = p.spinner();
+        s1.start('Bootstrapping Next.js app...');
 
-        await execa('npx', [
+        const cnaProcess = execa('npx', [
+            '-y',
             'create-next-app@latest',
             projectName,
             '--typescript',
@@ -81,26 +137,43 @@ async function install(projectPath: string, projectName: string, pwa: boolean) {
             '--eslint',
             '--app',
             '--src-dir',
-            '--import-alias',
-            '@/*',
+            '--import-alias', '@/*',
             '--use-npm',
-            '--no-git' // We'll init git at the end
-        ], { stdio: 'inherit' });
+            '--no-git',
+        ], { cwd: process.cwd(), stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
 
-        spinner.succeed('Next.js app created!');
-        spinner.start('Installing additional dependencies (Shadcn, Zustand, Query, Auth)...');
+        // Auto-answer the "React Compiler" prompt by sending Enter (No is default)
+        if (cnaProcess.stdin) {
+            setTimeout(() => {
+                try { cnaProcess.stdin!.write('\n'); } catch { }
+            }, 3000);
+            setTimeout(() => {
+                try { cnaProcess.stdin!.end(); } catch { }
+            }, 5000);
+        }
 
-        // 2. Install dependencies
+        await cnaProcess;
+
+        s1.stop('Next.js app bootstrapped');
+
+        // 2. Downgrade Tailwind to v3 for Shadcn compatibility
+        const s2 = p.spinner();
+        s2.start('Configuring Tailwind CSS v3...');
+
+        await execa('npm', ['uninstall', '@tailwindcss/postcss'], { cwd: projectPath, stdio: 'pipe' });
+        await execa('npm', ['install', '-D', 'tailwindcss@^3', 'postcss', 'autoprefixer', 'tailwindcss-animate'], { cwd: projectPath, stdio: 'pipe' });
+
+        s2.stop('Tailwind CSS v3 configured');
+
+        // 3. Install project dependencies
+        const s3 = p.spinner();
+        s3.start('Installing dependencies...');
+
         const dependencies = [
-            // State Management
             'zustand',
-            // Data Fetching
             '@tanstack/react-query',
-            // Auth
-            'next-auth@beta',
-            // Icons
+            'next-auth@5.0.0-beta.30',
             'lucide-react',
-            // Shadcn Utils
             'class-variance-authority',
             'clsx',
             'tailwind-merge',
@@ -110,77 +183,141 @@ async function install(projectPath: string, projectName: string, pwa: boolean) {
             dependencies.push('@ducanh2912/next-pwa');
         }
 
-        await execa('npm', ['install', ...dependencies], { cwd: projectPath });
+        await execa('npm', ['install', ...dependencies], { cwd: projectPath, stdio: 'pipe' });
 
+        s3.stop('Dependencies installed');
 
+        // 4. Write configuration files
+        const s4 = p.spinner();
+        s4.start('Setting up project configuration...');
 
-        // ... (in install function)
+        // Remove default next.config.ts from create-next-app (we write our own)
+        const defaultNextConfig = path.join(projectPath, 'next.config.ts');
+        if (await fs.pathExists(defaultNextConfig)) {
+            await fs.remove(defaultNextConfig);
+        }
 
-        // 3. Setup Shadcn UI components.json
-        spinner.start('Configuring Shadcn UI...');
+        // Tailwind & PostCSS
+        // Remove the default tailwind.config.ts if present
+        const defaultTwConfig = path.join(projectPath, 'tailwind.config.ts');
+        if (await fs.pathExists(defaultTwConfig)) {
+            await fs.remove(defaultTwConfig);
+        }
+        await fs.writeFile(path.join(projectPath, 'tailwind.config.js'), tailwindConfig);
+        await fs.writeFile(path.join(projectPath, 'postcss.config.js'), postcssConfig);
+
+        // Shadcn UI
         await fs.writeFile(path.join(projectPath, 'components.json'), componentsJson);
         await fs.ensureDir(path.join(projectPath, 'src/lib'));
         await fs.writeFile(path.join(projectPath, 'src/lib/utils.ts'), utilsTs);
         await fs.writeFile(path.join(projectPath, 'src/app/globals.css'), globalsCss);
 
-        // 4. Setup Zustand
-        spinner.start('Setting up Zustand store...');
+        // Next.js config
+        if (pwa) {
+            await fs.writeFile(path.join(projectPath, 'next.config.js'), nextConfigPwa(projectName));
+        } else {
+            await fs.writeFile(path.join(projectPath, 'next.config.js'), nextConfigBase);
+        }
+
+        s4.stop('Configuration complete');
+
+        // 5. Set up Zustand
+        const s5 = p.spinner();
+        s5.start('Setting up Zustand store...');
+
         await fs.ensureDir(path.join(projectPath, 'src/store'));
         await fs.writeFile(path.join(projectPath, 'src/store/index.ts'), zustandStore);
 
-        // 5. Setup Query Provider
-        spinner.start('Setting up TanStack Query...');
+        s5.stop('Zustand store ready');
+
+        // 6. Set up TanStack Query
+        const s6 = p.spinner();
+        s6.start('Setting up TanStack Query...');
+
         await fs.ensureDir(path.join(projectPath, 'src/providers'));
         await fs.writeFile(path.join(projectPath, 'src/providers/query-provider.tsx'), queryProvider);
 
-        // 6. Setup Auth
-        spinner.start('Setting up Auth.js...');
+        s6.stop('TanStack Query configured');
+
+        // 7. Set up Auth.js
+        const s7 = p.spinner();
+        s7.start('Setting up Auth.js...');
+
         await fs.writeFile(path.join(projectPath, 'src/auth.ts'), authConfig);
-        await fs.writeFile(path.join(projectPath, 'src/app/layout.tsx'), layoutTsx); // Wrap provider
-        await fs.writeFile(path.join(projectPath, 'src/app/page.tsx'), pageTsx); // Demo content
+        await fs.ensureDir(path.join(projectPath, 'src/app/api/auth/[...nextauth]'));
+        await fs.writeFile(
+            path.join(projectPath, 'src/app/api/auth/[...nextauth]/route.ts'),
+            authRouteHandler
+        );
+        await fs.writeFile(path.join(projectPath, 'src/middleware.ts'), middlewareTs);
+        await fs.writeFile(path.join(projectPath, '.env.local'), envLocal);
 
-        // 7. PWA Setup (if selected)
+        s7.stop('Auth.js configured');
+
+        // 8. Write layout & page
+        await fs.writeFile(path.join(projectPath, 'src/app/layout.tsx'), layoutTsx);
+        await fs.writeFile(path.join(projectPath, 'src/app/page.tsx'), pageTsx);
+
+        // 9. PWA specific setup
         if (pwa) {
-            spinner.start('Configuring PWA...');
-            // Create next.config.js with PWA
-            const nextConfig = `/** @type {import('next').NextConfig} */
-const withPWA = require("@ducanh2912/next-pwa").default({
-  dest: "public",
-});
+            const s8 = p.spinner();
+            s8.start('Configuring PWA...');
 
-const nextConfig = {};
+            await fs.writeFile(
+                path.join(projectPath, 'public/manifest.json'),
+                manifestJson(projectName)
+            );
 
-module.exports = withPWA(nextConfig);
-`;
-            await fs.writeFile(path.join(projectPath, 'next.config.js'), nextConfig);
+            // Force Webpack for dev & build (next-pwa incompatible with Turbopack)
+            const pkgPath = path.join(projectPath, 'package.json');
+            const pkg = await fs.readJson(pkgPath);
+            pkg.scripts.dev = 'next dev --webpack';
+            pkg.scripts.build = 'next build --webpack';
+            await fs.writeJson(pkgPath, pkg, { spaces: 2 });
 
-            // Create manifest.json
-            const manifest = {
-                name: projectName,
-                short_name: projectName,
-                icons: [
-                    {
-                        src: "/favicon.ico",
-                        sizes: "64x64 32x32 24x24 16x16",
-                        type: "image/x-icon"
-                    }
-                ],
-                theme_color: "#FFFFFF",
-                background_color: "#FFFFFF",
-                display: "standalone",
-                orientation: "portrait"
-            };
-            await fs.writeFile(path.join(projectPath, 'public/manifest.json'), JSON.stringify(manifest, null, 2));
+            s8.stop('PWA configured');
         }
 
-        spinner.succeed('Configuration complete!');
+        // 10. Generate optional features
+        if (features.includes('apiExample')) {
+            await fs.ensureDir(path.join(projectPath, 'src/app/api/hello'));
+            await fs.writeFile(
+                path.join(projectPath, 'src/app/api/hello/route.ts'),
+                `import { NextResponse } from "next/server"
 
-        console.log(chalk.green('\nRun the following commands to get started:\n'));
-        console.log(chalk.cyan(`  cd ${projectName}`));
-        console.log(chalk.cyan('  npm run dev'));
-    } catch (error) {
-        spinner.fail('Failed to create project.');
-        console.error(error);
+export async function GET() {
+  return NextResponse.json({ message: "Hello from Lumina API!" })
+}
+`
+            );
+        }
+
+        // 11. Write README
+        await fs.writeFile(
+            path.join(projectPath, 'README.md'),
+            readmeTemplate(projectName, pwa)
+        );
+
+        // ─── Done! ───────────────────────────────────────
+        const nextSteps = [
+            `cd ${projectName}`,
+            'npm run dev',
+        ];
+
+        p.note(nextSteps.join('\n'), 'Next steps');
+
+        p.outro(
+            `${pc.green('Your Lumina app is ready!')} ${pc.dim('→')} ${pc.cyan(`http://localhost:3000`)}`
+        );
+
+    } catch (error: any) {
+        p.log.error('Failed to create project.');
+        if (error.stderr) {
+            p.log.error(error.stderr);
+        } else {
+            console.error(error);
+        }
+        process.exit(1);
     }
 }
 
