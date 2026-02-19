@@ -1,6 +1,6 @@
 {
     "name": "create-lumina-app",
-    "version": "0.0.3",
+    "version": "0.0.4",
     "description": "A CLI to scaffold a production-ready Next.js app with Shadcn, Zustand, Query, and Auth",
     "main": "dist/index.js",
     "bin": {
