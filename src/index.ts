@@ -16,19 +16,28 @@ import {
     middlewareTs,
     envLocal,
     layoutTsx,
-    pageTsx,
+    getPageTemplate,
     tailwindConfig,
     postcssConfig,
     nextConfigBase,
     nextConfigPwa,
     manifestJson,
     readmeTemplate,
+    TemplateId,
 } from './templates';
 
 // Read version from package.json dynamically
 const cliPkg = require('../package.json');
 
-const LUMINA_GRADIENT = gradient(['#3b82f6', '#8b5cf6', '#d946ef']);
+const KICKSTART_GRADIENT = gradient(['#3b82f6', '#8b5cf6', '#d946ef']);
+
+const TEMPLATE_LABELS: Record<TemplateId, string> = {
+    default: 'Default',
+    admin: 'Admin Dashboard',
+    ecommerce: 'E-Commerce',
+    blog: 'Blog / Portfolio',
+    saas: 'SaaS Landing',
+};
 
 const program = new Command();
 
@@ -38,17 +47,18 @@ program
     .version(cliPkg.version)
     .argument('[project-directory]', 'Directory to create the application in')
     .option('--pwa', 'Include PWA support')
+    .option('--template <template>', 'Starter template (default, admin, ecommerce, blog, saas)')
     .action(async (projectDirectory, options) => {
         // ─── Banner ───────────────────────────────────────
         console.clear();
         console.log('');
-        console.log(LUMINA_GRADIENT(`
-  ██╗     ██╗   ██╗███╗   ███╗██╗███╗   ██╗ █████╗ 
-  ██║     ██║   ██║████╗ ████║██║████╗  ██║██╔══██╗
-  ██║     ██║   ██║██╔████╔██║██║██╔██╗ ██║███████║
-  ██║     ██║   ██║██║╚██╔╝██║██║██║╚██╗██║██╔══██║
-  ███████╗╚██████╔╝██║ ╚═╝ ██║██║██║ ╚████║██║  ██║
-  ╚══════╝ ╚═════╝ ╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚═╝  ╚═╝
+        console.log(KICKSTART_GRADIENT(`
+  ██╗  ██╗██╗ ██████╗██╗  ██╗███████╗████████╗ █████╗ ██████╗ ████████╗
+  ██║ ██╔╝██║██╔════╝██║ ██╔╝██╔════╝╚══██╔══╝██╔══██╗██╔══██╗╚══██╔══╝
+  █████╔╝ ██║██║     █████╔╝ ███████╗   ██║   ███████║██████╔╝   ██║   
+  ██╔═██╗ ██║██║     ██╔═██╗ ╚════██║   ██║   ██╔══██║██╔══██╗   ██║   
+  ██║  ██╗██║╚██████╗██║  ██╗███████║   ██║   ██║  ██║██║  ██║   ██║   
+  ╚═╝  ╚═╝╚═╝ ╚═════╝╚═╝  ╚═╝╚══════╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   
         `));
         console.log(`  ${pc.dim(`v${cliPkg.version}`)}  ${pc.dim('—')}  ${pc.dim('Next.js • Shadcn • Zustand • Query • Auth.js')}\n`);
 
@@ -63,12 +73,25 @@ program
                     if (targetDir) return Promise.resolve(targetDir);
                     return p.text({
                         message: 'What is your project name?',
-                        placeholder: 'my-lumina-app',
-                        defaultValue: 'my-lumina-app',
+                        placeholder: 'my-kickstart-app',
+                        defaultValue: 'my-kickstart-app',
                         validate: (value) => {
                             if (!value) return 'Project name is required';
                             if (/[^a-zA-Z0-9-_.]/.test(value)) return 'Invalid characters in project name';
                         },
+                    });
+                },
+                template: () => {
+                    if (options.template) return Promise.resolve(options.template);
+                    return p.select({
+                        message: 'Select a starter template',
+                        options: [
+                            { value: 'default', label: '🏠  Default', hint: 'blank starter with feature overview' },
+                            { value: 'admin', label: '📊  Admin Dashboard', hint: 'sidebar, stats cards, data table' },
+                            { value: 'ecommerce', label: '🛒  E-Commerce', hint: 'product grid, cart, hero banner' },
+                            { value: 'blog', label: '📝  Blog / Portfolio', hint: 'posts, tags, featured article' },
+                            { value: 'saas', label: '🚀  SaaS Landing', hint: 'pricing, testimonials, CTA' },
+                        ],
                     });
                 },
                 pwa: () => {
@@ -78,16 +101,18 @@ program
                         initialValue: false,
                     });
                 },
-                features: () =>
-                    p.multiselect({
-                        message: 'Which extras would you like?',
+                features: () => {
+                    p.log.info(pc.dim('Use ↑/↓ to navigate, Space to toggle, Enter to confirm'));
+                    return p.multiselect({
+                        message: 'Which extras would you like to include?',
                         options: [
                             { value: 'authPages', label: 'Example auth pages', hint: 'login & register pages' },
                             { value: 'darkMode', label: 'Dark mode toggle', hint: 'theme switch component' },
                             { value: 'apiExample', label: 'API route example', hint: 'sample API endpoint' },
                         ],
                         required: false,
-                    }),
+                    });
+                },
             },
             {
                 onCancel: () => {
@@ -98,6 +123,7 @@ program
         );
 
         targetDir = answers.projectName as string;
+        const template = (answers.template || 'default') as TemplateId;
         const pwa = answers.pwa as boolean;
         const features = answers.features as string[];
         const projectPath = path.resolve(process.cwd(), targetDir);
@@ -109,9 +135,10 @@ program
         }
 
         p.log.info(`Creating ${pc.cyan(pc.bold(targetDir))} in ${pc.dim(projectPath)}`);
+        p.log.info(`Template: ${pc.cyan(TEMPLATE_LABELS[template])}`);
 
         // ─── Install ──────────────────────────────────────
-        await install(projectPath, targetDir, pwa, features);
+        await install(projectPath, targetDir, template, pwa, features);
     });
 
 // ──────────────────────────────────────────────────────────
@@ -120,6 +147,7 @@ program
 async function install(
     projectPath: string,
     projectName: string,
+    template: TemplateId,
     pwa: boolean,
     features: string[]
 ) {
@@ -254,14 +282,19 @@ async function install(
 
         s7.stop('Auth.js configured');
 
-        // 8. Write layout & page
+        // 8. Write layout & template page
+        const s8t = p.spinner();
+        s8t.start(`Applying ${TEMPLATE_LABELS[template]} template...`);
+
         await fs.writeFile(path.join(projectPath, 'src/app/layout.tsx'), layoutTsx);
-        await fs.writeFile(path.join(projectPath, 'src/app/page.tsx'), pageTsx);
+        await fs.writeFile(path.join(projectPath, 'src/app/page.tsx'), getPageTemplate(template));
+
+        s8t.stop(`${TEMPLATE_LABELS[template]} template applied`);
 
         // 9. PWA specific setup
         if (pwa) {
-            const s8 = p.spinner();
-            s8.start('Configuring PWA...');
+            const s9 = p.spinner();
+            s9.start('Configuring PWA...');
 
             await fs.writeFile(
                 path.join(projectPath, 'public/manifest.json'),
@@ -275,7 +308,7 @@ async function install(
             pkg.scripts.build = 'next build --webpack';
             await fs.writeJson(pkgPath, pkg, { spaces: 2 });
 
-            s8.stop('PWA configured');
+            s9.stop('PWA configured');
         }
 
         // 10. Generate optional features
@@ -286,7 +319,7 @@ async function install(
                 `import { NextResponse } from "next/server"
 
 export async function GET() {
-  return NextResponse.json({ message: "Hello from Lumina API!" })
+  return NextResponse.json({ message: "Hello from Kickstart API!" })
 }
 `
             );
@@ -295,7 +328,7 @@ export async function GET() {
         // 11. Write README
         await fs.writeFile(
             path.join(projectPath, 'README.md'),
-            readmeTemplate(projectName, pwa)
+            readmeTemplate(projectName, pwa, TEMPLATE_LABELS[template])
         );
 
         // ─── Done! ───────────────────────────────────────
@@ -307,7 +340,7 @@ export async function GET() {
         p.note(nextSteps.join('\n'), 'Next steps');
 
         p.outro(
-            `${pc.green('Your Lumina app is ready!')} ${pc.dim('→')} ${pc.cyan(`http://localhost:3000`)}`
+            `${pc.green('Your Kickstart app is ready!')} ${pc.dim('→')} ${pc.cyan(`http://localhost:3000`)}`
         );
 
     } catch (error: any) {

@@ -46,7 +46,14 @@ const execa_1 = __importDefault(require("execa"));
 const templates_1 = require("./templates");
 // Read version from package.json dynamically
 const cliPkg = require('../package.json');
-const LUMINA_GRADIENT = (0, gradient_string_1.default)(['#3b82f6', '#8b5cf6', '#d946ef']);
+const KICKSTART_GRADIENT = (0, gradient_string_1.default)(['#3b82f6', '#8b5cf6', '#d946ef']);
+const TEMPLATE_LABELS = {
+    default: 'Default',
+    admin: 'Admin Dashboard',
+    ecommerce: 'E-Commerce',
+    blog: 'Blog / Portfolio',
+    saas: 'SaaS Landing',
+};
 const program = new commander_1.Command();
 program
     .name('nextjskickstartx')
@@ -54,17 +61,18 @@ program
     .version(cliPkg.version)
     .argument('[project-directory]', 'Directory to create the application in')
     .option('--pwa', 'Include PWA support')
+    .option('--template <template>', 'Starter template (default, admin, ecommerce, blog, saas)')
     .action(async (projectDirectory, options) => {
     // ─── Banner ───────────────────────────────────────
     console.clear();
     console.log('');
-    console.log(LUMINA_GRADIENT(`
-  ██╗     ██╗   ██╗███╗   ███╗██╗███╗   ██╗ █████╗ 
-  ██║     ██║   ██║████╗ ████║██║████╗  ██║██╔══██╗
-  ██║     ██║   ██║██╔████╔██║██║██╔██╗ ██║███████║
-  ██║     ██║   ██║██║╚██╔╝██║██║██║╚██╗██║██╔══██║
-  ███████╗╚██████╔╝██║ ╚═╝ ██║██║██║ ╚████║██║  ██║
-  ╚══════╝ ╚═════╝ ╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚═╝  ╚═╝
+    console.log(KICKSTART_GRADIENT(`
+  ██╗  ██╗██╗ ██████╗██╗  ██╗███████╗████████╗ █████╗ ██████╗ ████████╗
+  ██║ ██╔╝██║██╔════╝██║ ██╔╝██╔════╝╚══██╔══╝██╔══██╗██╔══██╗╚══██╔══╝
+  █████╔╝ ██║██║     █████╔╝ ███████╗   ██║   ███████║██████╔╝   ██║   
+  ██╔═██╗ ██║██║     ██╔═██╗ ╚════██║   ██║   ██╔══██║██╔══██╗   ██║   
+  ██║  ██╗██║╚██████╗██║  ██╗███████║   ██║   ██║  ██║██║  ██║   ██║   
+  ╚═╝  ╚═╝╚═╝ ╚═════╝╚═╝  ╚═╝╚══════╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   
         `));
     console.log(`  ${picocolors_1.default.dim(`v${cliPkg.version}`)}  ${picocolors_1.default.dim('—')}  ${picocolors_1.default.dim('Next.js • Shadcn • Zustand • Query • Auth.js')}\n`);
     p.intro(picocolors_1.default.bgCyan(picocolors_1.default.black(' nextjskickstartx ')));
@@ -76,14 +84,28 @@ program
                 return Promise.resolve(targetDir);
             return p.text({
                 message: 'What is your project name?',
-                placeholder: 'my-lumina-app',
-                defaultValue: 'my-lumina-app',
+                placeholder: 'my-kickstart-app',
+                defaultValue: 'my-kickstart-app',
                 validate: (value) => {
                     if (!value)
                         return 'Project name is required';
                     if (/[^a-zA-Z0-9-_.]/.test(value))
                         return 'Invalid characters in project name';
                 },
+            });
+        },
+        template: () => {
+            if (options.template)
+                return Promise.resolve(options.template);
+            return p.select({
+                message: 'Select a starter template',
+                options: [
+                    { value: 'default', label: '🏠  Default', hint: 'blank starter with feature overview' },
+                    { value: 'admin', label: '📊  Admin Dashboard', hint: 'sidebar, stats cards, data table' },
+                    { value: 'ecommerce', label: '🛒  E-Commerce', hint: 'product grid, cart, hero banner' },
+                    { value: 'blog', label: '📝  Blog / Portfolio', hint: 'posts, tags, featured article' },
+                    { value: 'saas', label: '🚀  SaaS Landing', hint: 'pricing, testimonials, CTA' },
+                ],
             });
         },
         pwa: () => {
@@ -94,15 +116,18 @@ program
                 initialValue: false,
             });
         },
-        features: () => p.multiselect({
-            message: 'Which extras would you like?',
-            options: [
-                { value: 'authPages', label: 'Example auth pages', hint: 'login & register pages' },
-                { value: 'darkMode', label: 'Dark mode toggle', hint: 'theme switch component' },
-                { value: 'apiExample', label: 'API route example', hint: 'sample API endpoint' },
-            ],
-            required: false,
-        }),
+        features: () => {
+            p.log.info(picocolors_1.default.dim('Use ↑/↓ to navigate, Space to toggle, Enter to confirm'));
+            return p.multiselect({
+                message: 'Which extras would you like to include?',
+                options: [
+                    { value: 'authPages', label: 'Example auth pages', hint: 'login & register pages' },
+                    { value: 'darkMode', label: 'Dark mode toggle', hint: 'theme switch component' },
+                    { value: 'apiExample', label: 'API route example', hint: 'sample API endpoint' },
+                ],
+                required: false,
+            });
+        },
     }, {
         onCancel: () => {
             p.cancel('Operation cancelled.');
@@ -110,6 +135,7 @@ program
         },
     });
     targetDir = answers.projectName;
+    const template = (answers.template || 'default');
     const pwa = answers.pwa;
     const features = answers.features;
     const projectPath = path_1.default.resolve(process.cwd(), targetDir);
@@ -119,13 +145,14 @@ program
         process.exit(1);
     }
     p.log.info(`Creating ${picocolors_1.default.cyan(picocolors_1.default.bold(targetDir))} in ${picocolors_1.default.dim(projectPath)}`);
+    p.log.info(`Template: ${picocolors_1.default.cyan(TEMPLATE_LABELS[template])}`);
     // ─── Install ──────────────────────────────────────
-    await install(projectPath, targetDir, pwa, features);
+    await install(projectPath, targetDir, template, pwa, features);
 });
 // ──────────────────────────────────────────────────────────
 // Installation Logic
 // ──────────────────────────────────────────────────────────
-async function install(projectPath, projectName, pwa, features) {
+async function install(projectPath, projectName, template, pwa, features) {
     try {
         // 1. Bootstrap Next.js
         const s1 = p.spinner();
@@ -233,13 +260,16 @@ async function install(projectPath, projectName, pwa, features) {
         await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'src/middleware.ts'), templates_1.middlewareTs);
         await fs_extra_1.default.writeFile(path_1.default.join(projectPath, '.env.local'), templates_1.envLocal);
         s7.stop('Auth.js configured');
-        // 8. Write layout & page
+        // 8. Write layout & template page
+        const s8t = p.spinner();
+        s8t.start(`Applying ${TEMPLATE_LABELS[template]} template...`);
         await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'src/app/layout.tsx'), templates_1.layoutTsx);
-        await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'src/app/page.tsx'), templates_1.pageTsx);
+        await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'src/app/page.tsx'), (0, templates_1.getPageTemplate)(template));
+        s8t.stop(`${TEMPLATE_LABELS[template]} template applied`);
         // 9. PWA specific setup
         if (pwa) {
-            const s8 = p.spinner();
-            s8.start('Configuring PWA...');
+            const s9 = p.spinner();
+            s9.start('Configuring PWA...');
             await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'public/manifest.json'), (0, templates_1.manifestJson)(projectName));
             // Force Webpack for dev & build (next-pwa incompatible with Turbopack)
             const pkgPath = path_1.default.join(projectPath, 'package.json');
@@ -247,7 +277,7 @@ async function install(projectPath, projectName, pwa, features) {
             pkg.scripts.dev = 'next dev --webpack';
             pkg.scripts.build = 'next build --webpack';
             await fs_extra_1.default.writeJson(pkgPath, pkg, { spaces: 2 });
-            s8.stop('PWA configured');
+            s9.stop('PWA configured');
         }
         // 10. Generate optional features
         if (features.includes('apiExample')) {
@@ -255,19 +285,19 @@ async function install(projectPath, projectName, pwa, features) {
             await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'src/app/api/hello/route.ts'), `import { NextResponse } from "next/server"
 
 export async function GET() {
-  return NextResponse.json({ message: "Hello from Lumina API!" })
+  return NextResponse.json({ message: "Hello from Kickstart API!" })
 }
 `);
         }
         // 11. Write README
-        await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'README.md'), (0, templates_1.readmeTemplate)(projectName, pwa));
+        await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'README.md'), (0, templates_1.readmeTemplate)(projectName, pwa, TEMPLATE_LABELS[template]));
         // ─── Done! ───────────────────────────────────────
         const nextSteps = [
             `cd ${projectName}`,
             'npm run dev',
         ];
         p.note(nextSteps.join('\n'), 'Next steps');
-        p.outro(`${picocolors_1.default.green('Your Lumina app is ready!')} ${picocolors_1.default.dim('→')} ${picocolors_1.default.cyan(`http://localhost:3000`)}`);
+        p.outro(`${picocolors_1.default.green('Your Kickstart app is ready!')} ${picocolors_1.default.dim('→')} ${picocolors_1.default.cyan(`http://localhost:3000`)}`);
     }
     catch (error) {
         p.log.error('Failed to create project.');
