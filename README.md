@@ -1,11 +1,11 @@
-# create-lumina-app
+# nextjskickstartx
 
 A CLI to scaffold a **production-ready Next.js app** with Shadcn UI, Zustand, TanStack Query, and Auth.js — all pre-configured and ready to go.
 
 ## Quick Start
 
 ```bash
-npx create-lumina-app my-app
+npx nextjskickstartx my-app
 cd my-app
 npm run dev
 ```
@@ -27,7 +27,7 @@ npm run dev
 ### Interactive Mode
 
 ```bash
-npx create-lumina-app
+npx nextjskickstartx
 ```
 
 You'll be guided through:
@@ -38,7 +38,7 @@ You'll be guided through:
 ### CLI Flags
 
 ```bash
-npx create-lumina-app my-app --pwa
+npx nextjskickstartx my-app --pwa
 ```
 
 | Flag | Description |

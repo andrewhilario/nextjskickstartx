@@ -49,7 +49,7 @@ const cliPkg = require('../package.json');
 const LUMINA_GRADIENT = (0, gradient_string_1.default)(['#3b82f6', '#8b5cf6', '#d946ef']);
 const program = new commander_1.Command();
 program
-    .name('create-lumina-app')
+    .name('nextjskickstartx')
     .description('Scaffold a production-ready Next.js app with Shadcn, Zustand, Query, and Auth')
     .version(cliPkg.version)
     .argument('[project-directory]', 'Directory to create the application in')
@@ -67,7 +67,7 @@ program
   ╚══════╝ ╚═════╝ ╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚═╝  ╚═╝
         `));
     console.log(`  ${picocolors_1.default.dim(`v${cliPkg.version}`)}  ${picocolors_1.default.dim('—')}  ${picocolors_1.default.dim('Next.js • Shadcn • Zustand • Query • Auth.js')}\n`);
-    p.intro(picocolors_1.default.bgCyan(picocolors_1.default.black(' create-lumina-app ')));
+    p.intro(picocolors_1.default.bgCyan(picocolors_1.default.black(' nextjskickstartx ')));
     // ─── Prompts ──────────────────────────────────────
     let targetDir = projectDirectory;
     const answers = await p.group({

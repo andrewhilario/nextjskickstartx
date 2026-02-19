@@ -330,7 +330,7 @@ function manifestJson(projectName) {
     return JSON.stringify({
         name: projectName,
         short_name: projectName,
-        description: `${projectName} — built with create-lumina-app`,
+        description: `${projectName} — built with nextjskickstartx`,
         start_url: "/",
         scope: "/",
         display: "standalone",
@@ -368,7 +368,7 @@ const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Lumina App",
-  description: "Built with create-lumina-app — Next.js, Shadcn UI, Zustand, TanStack Query, Auth.js",
+  description: "Built with nextjskickstartx — Next.js, Shadcn UI, Zustand, TanStack Query, Auth.js",
 };
 
 export default function RootLayout({
@@ -502,7 +502,7 @@ export default async function Home() {
           Next.js
         </a>{" "}
         &{" "}
-        <span className="font-medium text-foreground">create-lumina-app</span>
+        <span className="font-medium text-foreground">nextjskickstartx</span>
       </footer>
     </main>
   );
@@ -512,7 +512,7 @@ export default async function Home() {
 function readmeTemplate(projectName, pwa) {
     return `# ${projectName}
 
-Built with [create-lumina-app](https://github.com/your-username/create-lumina-app) — a production-ready Next.js starter.
+Built with [nextjskickstartx](https://github.com/drodols12/nextjskickstartx) — a production-ready Next.js starter.
 
 ## Tech Stack
 

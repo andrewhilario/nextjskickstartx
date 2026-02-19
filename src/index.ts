@@ -33,7 +33,7 @@ const LUMINA_GRADIENT = gradient(['#3b82f6', '#8b5cf6', '#d946ef']);
 const program = new Command();
 
 program
-    .name('create-lumina-app')
+    .name('nextjskickstartx')
     .description('Scaffold a production-ready Next.js app with Shadcn, Zustand, Query, and Auth')
     .version(cliPkg.version)
     .argument('[project-directory]', 'Directory to create the application in')
@@ -52,7 +52,7 @@ program
         `));
         console.log(`  ${pc.dim(`v${cliPkg.version}`)}  ${pc.dim('—')}  ${pc.dim('Next.js • Shadcn • Zustand • Query • Auth.js')}\n`);
 
-        p.intro(pc.bgCyan(pc.black(' create-lumina-app ')));
+        p.intro(pc.bgCyan(pc.black(' nextjskickstartx ')));
 
         // ─── Prompts ──────────────────────────────────────
         let targetDir = projectDirectory;
