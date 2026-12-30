@@ -121,8 +121,6 @@ program
             return p.multiselect({
                 message: 'Which extras would you like to include?',
                 options: [
-                    { value: 'authPages', label: 'Example auth pages', hint: 'login & register pages' },
-                    { value: 'darkMode', label: 'Dark mode toggle', hint: 'theme switch component' },
                     { value: 'apiExample', label: 'API route example', hint: 'sample API endpoint' },
                 ],
                 required: false,
@@ -152,11 +150,26 @@ program
 // ──────────────────────────────────────────────────────────
 // Installation Logic
 // ──────────────────────────────────────────────────────────
+// Protects against hacked packages: no install scripts, and nothing published in the last 7 days.
+// Set as env vars so npm, npx and create-next-app all inherit them.
+async function protectInstalls() {
+    process.env.npm_config_ignore_scripts = 'true';
+    // npm 11.10+ has its own release-age setting, and some versions fail if `before` is also set.
+    // If the user has one, keep it.
+    const [major, minor] = (await (0, execa_1.default)('npm', ['--version'])).stdout.split('.').map(Number);
+    if (major > 11 || (major === 11 && minor >= 10)) {
+        const { stdout } = await (0, execa_1.default)('npm', ['config', 'get', 'before', 'min-release-age']);
+        if (/=(?!null)/.test(stdout))
+            return;
+    }
+    process.env.npm_config_before = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+}
 async function install(projectPath, projectName, template, pwa, features) {
     try {
         // 1. Bootstrap Next.js
         const s1 = p.spinner();
         s1.start('Bootstrapping Next.js app...');
+        await protectInstalls();
         const cnaProcess = (0, execa_1.default)('npx', [
             '-y',
             'create-next-app@latest',
@@ -199,7 +212,7 @@ async function install(projectPath, projectName, template, pwa, features) {
         const dependencies = [
             'zustand',
             '@tanstack/react-query',
-            'next-auth@5.0.0-beta.30',
+            'next-auth@5.0.0-beta.32',
             'lucide-react',
             'class-variance-authority',
             'clsx',
@@ -258,7 +271,7 @@ async function install(projectPath, projectName, template, pwa, features) {
         await fs_extra_1.default.ensureDir(path_1.default.join(projectPath, 'src/app/api/auth/[...nextauth]'));
         await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'src/app/api/auth/[...nextauth]/route.ts'), templates_1.authRouteHandler);
         await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'src/middleware.ts'), templates_1.middlewareTs);
-        await fs_extra_1.default.writeFile(path_1.default.join(projectPath, '.env.local'), templates_1.envLocal);
+        await fs_extra_1.default.writeFile(path_1.default.join(projectPath, '.env.local'), (0, templates_1.envLocal)());
         s7.stop('Auth.js configured');
         // 8. Write layout & template page
         const s8t = p.spinner();

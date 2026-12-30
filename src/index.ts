@@ -106,8 +106,6 @@ program
                     return p.multiselect({
                         message: 'Which extras would you like to include?',
                         options: [
-                            { value: 'authPages', label: 'Example auth pages', hint: 'login & register pages' },
-                            { value: 'darkMode', label: 'Dark mode toggle', hint: 'theme switch component' },
                             { value: 'apiExample', label: 'API route example', hint: 'sample API endpoint' },
                         ],
                         required: false,
@@ -144,6 +142,22 @@ program
 // ──────────────────────────────────────────────────────────
 // Installation Logic
 // ──────────────────────────────────────────────────────────
+
+// Protects against hacked packages: no install scripts, and nothing published in the last 7 days.
+// Set as env vars so npm, npx and create-next-app all inherit them.
+async function protectInstalls() {
+    process.env.npm_config_ignore_scripts = 'true';
+
+    // npm 11.10+ has its own release-age setting, and some versions fail if `before` is also set.
+    // If the user has one, keep it.
+    const [major, minor] = (await execa('npm', ['--version'])).stdout.split('.').map(Number);
+    if (major > 11 || (major === 11 && minor >= 10)) {
+        const { stdout } = await execa('npm', ['config', 'get', 'before', 'min-release-age']);
+        if (/=(?!null)/.test(stdout)) return;
+    }
+    process.env.npm_config_before = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+}
+
 async function install(
     projectPath: string,
     projectName: string,
@@ -155,6 +169,8 @@ async function install(
         // 1. Bootstrap Next.js
         const s1 = p.spinner();
         s1.start('Bootstrapping Next.js app...');
+
+        await protectInstalls();
 
         const cnaProcess = execa('npx', [
             '-y',
@@ -200,7 +216,7 @@ async function install(
         const dependencies = [
             'zustand',
             '@tanstack/react-query',
-            'next-auth@5.0.0-beta.30',
+            'next-auth@5.0.0-beta.32',
             'lucide-react',
             'class-variance-authority',
             'clsx',
@@ -278,7 +294,7 @@ async function install(
             authRouteHandler
         );
         await fs.writeFile(path.join(projectPath, 'src/middleware.ts'), middlewareTs);
-        await fs.writeFile(path.join(projectPath, '.env.local'), envLocal);
+        await fs.writeFile(path.join(projectPath, '.env.local'), envLocal());
 
         s7.stop('Auth.js configured');
 

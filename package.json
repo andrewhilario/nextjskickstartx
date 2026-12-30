@@ -9,7 +9,7 @@
     "scripts": {
         "build": "tsc",
         "dev": "ts-node src/index.ts",
-        "test": "echo \"Error: no test specified\" && exit 1",
+        "test": "npm run build && node scripts/test.js",
         "release": "node scripts/release.js",
         "release:minor": "node scripts/release.js minor",
         "release:major": "node scripts/release.js major",

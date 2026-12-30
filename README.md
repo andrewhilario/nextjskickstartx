@@ -68,8 +68,6 @@ You'll be guided through:
 2. **Template** — choose a starter template
 3. **PWA support** — adds service worker & manifest
 4. **Extras** — select additional features:
-   - `Example auth pages` — login & register pages
-   - `Dark mode toggle` — theme switch component
    - `API route example` — sample API endpoint
 
 > Use **↑/↓** to navigate, **Space** to toggle options, **Enter** to confirm.
@@ -118,13 +116,14 @@ my-app/
 npx shadcn@latest add button card input
 ```
 
-**Generate an auth secret:**
+**Before you deploy:**
 
-```bash
-npx auth secret
-```
+- Replace the demo login (`admin@example.com` / `password`) in `src/auth.ts`.
+- Set a new `AUTH_SECRET` on your host. The one in `.env.local` is generated for your computer only.
 
-Then update `AUTH_SECRET` in `.env.local`.
+## Install Safety
+
+While creating your app, npm install scripts are blocked and package versions published in the last 7 days are skipped. If you already set `before` or `min-release-age` in npm 11.10 or newer, your setting is used instead.
 
 ## License
 

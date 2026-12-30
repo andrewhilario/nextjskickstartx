@@ -1,11 +1,12 @@
 "use strict";
-// ─── Shadcn UI ────────────────────────────────────────────
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.saasLandingPage = exports.blogPage = exports.ecommercePage = exports.adminDashboardPage = exports.defaultPage = exports.layoutTsx = exports.nextConfigBase = exports.envLocal = exports.middlewareTs = exports.authRouteHandler = exports.authConfig = exports.queryProvider = exports.zustandStore = exports.postcssConfig = exports.tailwindConfig = exports.globalsCss = exports.utilsTs = exports.componentsJson = void 0;
 exports.nextConfigPwa = nextConfigPwa;
 exports.manifestJson = manifestJson;
 exports.getPageTemplate = getPageTemplate;
 exports.readmeTemplate = readmeTemplate;
+const crypto_1 = require("crypto");
+// ─── Shadcn UI ────────────────────────────────────────────
 exports.componentsJson = `{
   "$schema": "https://ui.shadcn.com/schema.json",
   "style": "default",
@@ -281,8 +282,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
   ],
-  pages: {
-    signIn: "/login",
+  callbacks: {
+    // Pages matched in middleware.ts need a logged-in user
+    authorized: ({ auth }) => !!auth?.user,
   },
 })
 `;
@@ -299,8 +301,8 @@ export const config = {
 }
 `;
 // ─── Environment ──────────────────────────────────────────
-exports.envLocal = `# Auth.js Secret — generate with: npx auth secret
-AUTH_SECRET="CHANGE_ME_GENERATE_WITH_npx_auth_secret"
+const envLocal = () => `# Auth.js Secret — unique to this app, keep it private. Use a different one in production.
+AUTH_SECRET="${(0, crypto_1.randomBytes)(32).toString('base64')}"
 
 # Auth.js URL — update for production
 AUTH_URL="http://localhost:3000"
@@ -308,6 +310,7 @@ AUTH_URL="http://localhost:3000"
 # Database URL (if using a database adapter)
 # DATABASE_URL="postgresql://user:password@localhost:5432/mydb"
 `;
+exports.envLocal = envLocal;
 // ─── Next.js Config ───────────────────────────────────────
 exports.nextConfigBase = `/** @type {import('next').NextConfig} */
 const nextConfig = {};
@@ -1207,6 +1210,8 @@ src/
 
 ## Auth
 
+\`/dashboard\` and \`/settings\` require a login (see \`src/middleware.ts\`).
+
 Default demo credentials: \`admin@example.com\` / \`password\`
 
 > ⚠️ Replace with real authentication before deploying!
@@ -1222,7 +1227,7 @@ npx shadcn@latest add input
 ## Environment Variables
 
 Copy \`.env.local\` and update:
-- \`AUTH_SECRET\` — run \`npx auth secret\` to generate
+- \`AUTH_SECRET\` — already generated for this app; use a different one in production
 - \`AUTH_URL\` — your app URL
 ${pwa ? '\n## PWA\n\nThis project includes PWA support. The service worker is generated on build.\nEdit `public/manifest.json` to customize your app details.\n' : ''}
 ## License

@@ -1,3 +1,5 @@
+import { randomBytes } from 'crypto';
+
 // ─── Shadcn UI ────────────────────────────────────────────
 
 export const componentsJson = `{
@@ -286,8 +288,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
   ],
-  pages: {
-    signIn: "/login",
+  callbacks: {
+    // Pages matched in middleware.ts need a logged-in user
+    authorized: ({ auth }) => !!auth?.user,
   },
 })
 `;
@@ -308,8 +311,8 @@ export const config = {
 
 // ─── Environment ──────────────────────────────────────────
 
-export const envLocal = `# Auth.js Secret — generate with: npx auth secret
-AUTH_SECRET="CHANGE_ME_GENERATE_WITH_npx_auth_secret"
+export const envLocal = () => `# Auth.js Secret — unique to this app, keep it private. Use a different one in production.
+AUTH_SECRET="${randomBytes(32).toString('base64')}"
 
 # Auth.js URL — update for production
 AUTH_URL="http://localhost:3000"
@@ -1246,6 +1249,8 @@ src/
 
 ## Auth
 
+\`/dashboard\` and \`/settings\` require a login (see \`src/middleware.ts\`).
+
 Default demo credentials: \`admin@example.com\` / \`password\`
 
 > ⚠️ Replace with real authentication before deploying!
@@ -1261,7 +1266,7 @@ npx shadcn@latest add input
 ## Environment Variables
 
 Copy \`.env.local\` and update:
-- \`AUTH_SECRET\` — run \`npx auth secret\` to generate
+- \`AUTH_SECRET\` — already generated for this app; use a different one in production
 - \`AUTH_URL\` — your app URL
 ${pwa ? '\n## PWA\n\nThis project includes PWA support. The service worker is generated on build.\nEdit `public/manifest.json` to customize your app details.\n' : ''}
 ## License
