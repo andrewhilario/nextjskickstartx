@@ -270,7 +270,7 @@ async function install(projectPath, projectName, template, pwa, features) {
         await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'src/auth.ts'), templates_1.authConfig);
         await fs_extra_1.default.ensureDir(path_1.default.join(projectPath, 'src/app/api/auth/[...nextauth]'));
         await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'src/app/api/auth/[...nextauth]/route.ts'), templates_1.authRouteHandler);
-        await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'src/middleware.ts'), templates_1.middlewareTs);
+        await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'src/proxy.ts'), templates_1.proxyTs);
         await fs_extra_1.default.writeFile(path_1.default.join(projectPath, '.env.local'), (0, templates_1.envLocal)());
         s7.stop('Auth.js configured');
         // 8. Write layout & template page
@@ -283,7 +283,9 @@ async function install(projectPath, projectName, template, pwa, features) {
         if (pwa) {
             const s9 = p.spinner();
             s9.start('Configuring PWA...');
-            await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'public/manifest.json'), (0, templates_1.manifestJson)(projectName));
+            // Next.js links app/manifest.json to every page
+            await fs_extra_1.default.writeFile(path_1.default.join(projectPath, 'src/app/manifest.json'), (0, templates_1.manifestJson)(projectName));
+            await fs_extra_1.default.copy(path_1.default.join(__dirname, '../assets'), path_1.default.join(projectPath, 'public'));
             // Force Webpack for dev & build (next-pwa incompatible with Turbopack)
             const pkgPath = path_1.default.join(projectPath, 'package.json');
             const pkg = await fs_extra_1.default.readJson(pkgPath);

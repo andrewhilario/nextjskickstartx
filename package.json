@@ -17,7 +17,8 @@
     },
     "files": [
         "dist",
-        "bin"
+        "bin",
+        "assets"
     ],
     "keywords": [
         "nextjs",

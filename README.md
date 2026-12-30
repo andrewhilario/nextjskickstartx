@@ -51,9 +51,9 @@ nextjskickstartx my-app --template saas
 | **Shadcn UI** | Pre-configured with CSS variables and `cn()` utility |
 | **Zustand** | Global state management store |
 | **TanStack Query** | Data fetching with caching & background updates |
-| **Auth.js** | NextAuth v5 with credentials provider, route handler, and middleware |
+| **Auth.js** | NextAuth v5 with credentials provider, route handler, and protected pages |
 | **Tailwind CSS v3** | With `tailwindcss-animate` and full Shadcn color system |
-| **PWA** *(optional)* | Service worker, manifest, offline support |
+| **PWA** *(optional)* | Service worker, manifest, placeholder icons, offline support |
 
 ## Usage
 
@@ -96,7 +96,7 @@ my-app/
 │   │   ├── layout.tsx
 │   │   └── page.tsx          ← template goes here
 │   ├── auth.ts
-│   ├── middleware.ts
+│   ├── proxy.ts
 │   ├── lib/utils.ts
 │   ├── providers/query-provider.tsx
 │   └── store/index.ts
@@ -118,7 +118,7 @@ npx shadcn@latest add button card input
 
 **Before you deploy:**
 
-- Replace the demo login (`admin@example.com` / `password`) in `src/auth.ts`.
+- Add a real login in `src/auth.ts`. The demo login (`admin@example.com` / `password`) only works with `npm run dev`.
 - Set a new `AUTH_SECRET` on your host. The one in `.env.local` is generated for your computer only.
 
 ## Install Safety

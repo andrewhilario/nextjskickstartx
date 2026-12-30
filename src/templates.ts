@@ -273,8 +273,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       authorize: async (credentials) => {
-        // ⚠️  DEMO ONLY — replace with real authentication logic
+        // ⚠️  DEMO ONLY — works with npm run dev, never in production. Replace with real authentication logic
         if (
+          process.env.NODE_ENV === "development" &&
           credentials?.email === "admin@example.com" &&
           credentials?.password === "password"
         ) {
@@ -289,7 +290,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
-    // Pages matched in middleware.ts need a logged-in user
+    // Pages matched in proxy.ts need a logged-in user
     authorized: ({ auth }) => !!auth?.user,
   },
 })
@@ -300,11 +301,11 @@ export const authRouteHandler = `import { handlers } from "@/auth"
 export const { GET, POST } = handlers
 `;
 
-export const middlewareTs = `export { auth as middleware } from "@/auth"
+export const proxyTs = `export { auth as proxy } from "@/auth"
 
 export const config = {
   // Define which routes require authentication
-  // https://nextjs.org/docs/app/building-your-application/routing/middleware#matcher
+  // https://nextjs.org/docs/app/api-reference/file-conventions/proxy#matcher
   matcher: ["/dashboard/:path*", "/settings/:path*"],
 }
 `;
@@ -1238,7 +1239,7 @@ src/
 │   ├── layout.tsx                         # Root layout with providers
 │   └── page.tsx                           # Home page
 ├── auth.ts                                # Auth.js configuration
-├── middleware.ts                          # Auth middleware
+├── proxy.ts                               # Login check for private pages
 ├── providers/
 │   └── query-provider.tsx                 # TanStack Query provider
 ├── store/
@@ -1249,11 +1250,11 @@ src/
 
 ## Auth
 
-\`/dashboard\` and \`/settings\` require a login (see \`src/middleware.ts\`).
+\`/dashboard\` and \`/settings\` require a login (see \`src/proxy.ts\`).
 
-Default demo credentials: \`admin@example.com\` / \`password\`
+Demo login, for \`npm run dev\` only: \`admin@example.com\` / \`password\`
 
-> ⚠️ Replace with real authentication before deploying!
+> ⚠️ It never works in production. Add real authentication in \`src/auth.ts\` before deploying!
 
 ## Adding Shadcn Components
 
@@ -1268,7 +1269,7 @@ npx shadcn@latest add input
 Copy \`.env.local\` and update:
 - \`AUTH_SECRET\` — already generated for this app; use a different one in production
 - \`AUTH_URL\` — your app URL
-${pwa ? '\n## PWA\n\nThis project includes PWA support. The service worker is generated on build.\nEdit `public/manifest.json` to customize your app details.\n' : ''}
+${pwa ? '\n## PWA\n\nThis project includes PWA support. The service worker is generated on build.\nEdit `src/app/manifest.json` to customize your app details, and replace the two placeholder icons in `public/`.\n' : ''}
 ## License
 
 MIT

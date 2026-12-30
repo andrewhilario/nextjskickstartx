@@ -13,7 +13,7 @@ import {
     queryProvider,
     authConfig,
     authRouteHandler,
-    middlewareTs,
+    proxyTs,
     envLocal,
     layoutTsx,
     getPageTemplate,
@@ -293,7 +293,7 @@ async function install(
             path.join(projectPath, 'src/app/api/auth/[...nextauth]/route.ts'),
             authRouteHandler
         );
-        await fs.writeFile(path.join(projectPath, 'src/middleware.ts'), middlewareTs);
+        await fs.writeFile(path.join(projectPath, 'src/proxy.ts'), proxyTs);
         await fs.writeFile(path.join(projectPath, '.env.local'), envLocal());
 
         s7.stop('Auth.js configured');
@@ -312,10 +312,12 @@ async function install(
             const s9 = p.spinner();
             s9.start('Configuring PWA...');
 
+            // Next.js links app/manifest.json to every page
             await fs.writeFile(
-                path.join(projectPath, 'public/manifest.json'),
+                path.join(projectPath, 'src/app/manifest.json'),
                 manifestJson(projectName)
             );
+            await fs.copy(path.join(__dirname, '../assets'), path.join(projectPath, 'public'));
 
             // Force Webpack for dev & build (next-pwa incompatible with Turbopack)
             const pkgPath = path.join(projectPath, 'package.json');
